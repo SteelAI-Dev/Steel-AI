@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Steel AI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1e0164f575beb9537d706468c0011b094577829f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+53ee7103a98149c08e6d84eea5da3f542975c591")]
 [assembly: System.Reflection.AssemblyProductAttribute("Steel AI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Steel AI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
