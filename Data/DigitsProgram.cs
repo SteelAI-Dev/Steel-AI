@@ -1,5 +1,6 @@
 ﻿#pragma warning disable CA1806, IDE0060
 using System;
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;

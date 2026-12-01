@@ -1,4 +1,13 @@
+<<<<<<< HEAD
 using System;
+=======
+<<<<<<< HEAD
+﻿using System;
+>>>>>>> 7d300ee3fa08573161a8669ab3b0e35677ee1b48
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace Steel_AI
 {
@@ -36,57 +45,61 @@ namespace Steel_AI
 			if (inputs.Length != targets.Length)
 				throw new ArgumentException($"There are {inputs.Length} inputs but {targets.Length} targets. Every input needs a target.");
 
-			Random rng = seed.HasValue ? new Random(seed.Value) : new Random();
-
-			// The order we visit samples in. Shuffling this list (not the data)
-			// keeps each input lined up with its target.
-			int[] order = new int[inputs.Length];
-			for (int i = 0; i < order.Length; i++) order[i] = i;
-
-			double averageLoss = 0.0;
-
-			for (int epoch = 1; epoch <= epochs; epoch++)
-			{
-				if (shuffle)
-				{
-					// Fisher-Yates shuffle
-					for (int i = order.Length - 1; i > 0; i--)
-					{
-						int j = rng.Next(i + 1);
-						(order[i], order[j]) = (order[j], order[i]);
-					}
-				}
-
-				double totalLoss = 0.0;
-
-				foreach (int idx in order)
-				{
-					double[] predictions = Algorithm.ForwardPropagation(network.Layers, inputs[idx]);
-					totalLoss += SquaredError(predictions, targets[idx]);
-					Algorithm.CalculateGradients(network.Layers, targets[idx]);
-					Algorithm.UpdateParameters(network.Layers, learningRate);
-				}
-
-				averageLoss = totalLoss / inputs.Length;
-				onEpochEnd?.Invoke(epoch, averageLoss);
-			}
+        public static void Train(NeuralNetwork network, double[][] trainingData, double[][] expectedOutputs, int epochs, double learningRate)
+        {
+            for (int epoch = 0; epoch < epochs; epoch++)
+            {
+                double totalError = 0;
+                for (int i = 0; i < trainingData.Length; i++)
+                {
+                    double[] predictions = Algorithm.ForwardPropagation(network.Layers, trainingData[i]);
+                    double error = expectedOutputs[i][0] - predictions[0];
+                    totalError += error * error;
+                    Algorithm.CalculateGradients(network.Layers, expectedOutputs[i]);
+                    Algorithm.UpdateParameters(network.Layers, learningRate);
+                }
+                if ((epoch + 1) % 4000 == 0)
+                {
+                    Console.WriteLine($"Epoch {epoch + 1}/{epochs} - Loss: {totalError:F6}");
+                }
+            }
+        }
+    }
+<<<<<<< HEAD
+}
+=======
+}
+=======
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Steel_AI.NetworkDefinition;
 
 			return averageLoss;
 		}
 
-		/// <summary>
-		/// Adds up the squared error across EVERY output neuron, not just the first.
-		/// XOR has 1 output, digits have 10, and this works for both.
-		/// </summary>
-		private static double SquaredError(double[] predictions, double[] targets)
-		{
-			double sum = 0.0;
-			for (int i = 0; i < predictions.Length; i++)
-			{
-				double error = targets[i] - predictions[i];
-				sum += error * error;
-			}
-			return sum;
-		}
-	}
+        public void Train(NeuralNetwork network, double[][] trainingData, double[][] expectedOutputs, int epochs, double learningRate)
+        {
+            for (int epoch = 0; epoch < epochs; epoch++)
+            {
+                double totalError = 0;
+                for (int i = 0; i < trainingData.Length; i++)
+                {
+                    double[] predictions = _algorithm.ForwardPropagation(network.Layers, trainingData[i]);
+                    double error = expectedOutputs[i][0] - predictions[0];
+                    totalError += error * error;
+                    _algorithm.CalculateGradients(network.Layers, expectedOutputs[i]);
+                    _algorithm.UpdateParameters(network.Layers, learningRate);
+                }
+                if ((epoch + 1) % 4000 == 0)
+                {
+                    Console.WriteLine($"Epoch {epoch + 1}/{epochs} - Loss: {totalError:F6}");
+                }
+            }
+        }
+    }
 }
+>>>>>>> 1b95665ba952f6eb8348ecf72043c8f47e4ba872
+>>>>>>> 7d300ee3fa08573161a8669ab3b0e35677ee1b48
