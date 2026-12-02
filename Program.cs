@@ -33,7 +33,7 @@ namespace Steel_AI
             // 1\. Define XOR Dataset 
             double[][] inputs =
             [
-                            [0, 0],
+                    [0, 0],
                     [0, 1],
                     [1, 0],
                     [1, 1]
@@ -41,7 +41,7 @@ namespace Steel_AI
 
             double[][] targets =
             [
-                            [0],
+                    [0],
                     [1],
                     [1],
                     [0]
