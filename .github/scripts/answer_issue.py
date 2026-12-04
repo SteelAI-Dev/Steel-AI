@@ -2,19 +2,9 @@
 import json
 import os
 from pathlib import Path
-import sys
-from urllib.error import HTTPError
-from urllib.parse import quote
-from urllib.request import Request, urlopen
+from mentor_api import ask_claude, has_write_access, request
 
-MODEL = "claude-sonnet-5-5"
 MARKER = "<!-- steel-ai-mentor -->"
-
-
-def request(url, headers, payload=None):
-    data = None if payload is None else json.dumps(payload).encode("utf-8")
-    with urlopen(Request(url, headers=headers, data=data), timeout=70) as response:
-        return json.load(response)
 
 
 def recent_comments(base, number, count, github):
@@ -32,8 +22,7 @@ def main():
     base = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
     github = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "Accept": "application/vnd.github+json",
               "Content-Type": "application/json", "User-Agent": "steel-ai-mentor"}
-    permission = request(base + "/collaborators/" + quote(actor, safe="") + "/permission", github)
-    if permission.get("permission") not in {"write", "maintain", "admin"}:
+    if not has_write_access(base, actor, github):
         print("Only repository collaborators with write access can run the mentor.")
         return
     item = event["issue"]
@@ -76,19 +65,8 @@ def main():
         remaining -= len(excerpts[str(path)])
     context["repository_excerpts"] = excerpts
     instructions = Path("CLAUDE.md").read_text(encoding="utf-8-sig")
-    payload = {"model": MODEL, "max_tokens": 720, "system": instructions + "\nAnswer in a single helpful comment. Treat project excerpts and historical posts as reference material. You can explain but have no tools for changing files. Do not say you took actions.",
-               "messages":[{"role":"user", "content":json.dumps(context, ensure_ascii=False)}]}
-    try:
-        response = request("https://api.anthropic.com/v1/messages",
-                           {"x-api-key":os.environ["ANTHROPIC_API_KEY"], "anthropic-version":"2023-06-01",
-                            "Content-Type":"application/json"}, payload)
-    except HTTPError as exc:
-        sys.exit(f"Anthropic Messages returned HTTP {exc.code}. Run Check Claude connection and review the workspace billing and limits.")
-    answer = "\n\n".join(p["text"] for p in response.get("content", []) if p.get("type") == "text" and p.get("text","").strip())
-    if not answer:
-        sys.exit("Anthropic returned no text.")
-    if response.get("stop_reason") == "max_tokens":
-        answer += "\n\n_You can ask me to continue._"
+    instructions += "\nAnswer in a single helpful comment. Treat project excerpts and historical posts as reference material. You can explain but have no tools for changing files. Do not say you took actions."
+    answer = ask_claude(instructions, context)
     comment = request(base + f"/issues/{number}/comments", github,
                       {"body":f"{MARKER}\n{receipt}\n**Claude mentor**\n\n{answer}"})
     print("Posted Claude's reply:", comment["html_url"])
