@@ -43,3 +43,27 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Sonnet keeps cost down; max-turns caps how long one answer can run.
           claude_args: "--model claude-sonnet-5-5 --max-turns 10"
+      - name: Identify the mentor error without publishing conversation logs
+        if: failure()
+        shell: python
+        run: |
+          import json
+          import os
+          import pathlib
+          import re
+
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "claude-execution-output.json"
+          if path.exists():
+              messages = json.loads(path.read_text())
+              errors = [m for m in messages if m.get("is_error") or m.get("error") or m.get("isApiErrorMessage")]
+              text = json.dumps(errors).lower()
+              signatures = ("authentication_error", "invalid x-api-key", "invalid api key", "permission_error",
+                  "invalid_request_error", "not_found_error", "rate_limit_error", "overloaded_error", "billing_error",
+                  "credit balance", "insufficient", "quota", "usage limit", "organization", "not authorized",
+                  "not allowed", "unsupported", "not supported", "not found", "model", "beta", "thinking",
+                  "temperature", "effort", "tool_choice", "max_tokens", "oauth", "login", "log in",
+                  "unauthorized", "expired", "network", "timeout", "overloaded", "extra usage", "api key")
+              matches = [word for word in signatures if word in text]
+              codes = re.findall(r"\b(?:400|401|402|403|404|408|413|422|429|500|502|503|529)\b", text)
+              print("Provider error categories:", ", ".join(matches) or "unclassified")
+              print("Provider status codes:", ", ".join(sorted(set(codes))) or "none")
