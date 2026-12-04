@@ -1,0 +1,57 @@
+name: Check Claude connection
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the configured Anthropic model and key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        shell: python
+        run: |
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          key = os.environ.get("ANTHROPIC_API_KEY", "")
+          if not key or key != key.strip() or not key.isascii() or any(c.isspace() for c in key):
+              sys.exit("Repository secret is empty or contains invalid characters. Re-enter the Anthropic API key.")
+          model = "claude-sonnet-5-5"
+          headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"}
+          def call(path, data=None):
+              request = urllib.request.Request("https://api.anthropic.com/v1/" + path,
+                  headers=headers, data=json.dumps(data).encode() if data is not None else None)
+              try:
+                  with urllib.request.urlopen(request, timeout=35) as reply:
+                      return json.load(reply)
+              except urllib.error.HTTPError as exc:
+                  try:
+                      message = json.loads(exc.read()).get("error", {}).get("message", "").lower()
+                  except (TypeError, ValueError, AttributeError):
+                      message = ""
+                  if any(word in message for word in ("credit", "billing", "balance", "spend limit")):
+                      reason = "Anthropic reports a billing, credit balance or spending-limit problem."
+                  elif exc.code == 401:
+                      reason = "Anthropic rejected the stored API key."
+                  elif exc.code in (403, 404):
+                      reason = "Check this Anthropic workspace's API and model permissions."
+                  elif exc.code == 429:
+                      reason = "Anthropic reports a rate or usage limit."
+                  else:
+                      reason = "Anthropic rejected the request. Check the provider console."
+                  sys.exit(f"HTTP {exc.code}. {reason}")
+          call("models/" + model)
+          print("Anthropic authenticated the key and found the configured Sonnet model.", flush=True)
+          reply = call("messages", {"model": model, "max_tokens": 16, "messages": [
+              {"role": "user", "content": "Reply with the single word ready."}]})
+          if not any(p.get("type") == "text" and p.get("text", "").strip() for p in reply.get("content", [])):
+              sys.exit("Anthropic accepted the request but returned no text.")
+          print("A live text response was received.")
+
