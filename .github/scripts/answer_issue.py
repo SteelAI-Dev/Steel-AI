@@ -62,7 +62,19 @@ def main():
     named = [p for p in sources if p.stem.lower() in question]
     if named or any(word in question for word in ("code", "train", "digit", "xor", "neural", "build", "canvas")):
         paths += (named or sources)[:4]
-    context["repository_excerpts"] = {str(p): p.read_text(encoding="utf-8-sig")[:2400] for p in paths if p.is_file()}
+    # Include a named source file in full when it fits. Number its lines so
+    # a reviewer can verify the answer without guessing where an excerpt ends.
+    excerpts = {}
+    remaining = 18000
+    for path in paths:
+        if not path.is_file() or remaining < 400:
+            continue
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        numbered = "\n".join(f"{line_no}: {line}" for line_no, line in enumerate(lines, 1))
+        limit = min(remaining, 15000 if path in named else 2400)
+        excerpts[str(path)] = numbered if len(numbered) <= limit else numbered[:limit].rsplit("\n", 1)[0] + "\n[excerpt ends]"
+        remaining -= len(excerpts[str(path)])
+    context["repository_excerpts"] = excerpts
     instructions = Path("CLAUDE.md").read_text(encoding="utf-8-sig")
     payload = {"model": MODEL, "max_tokens": 720, "system": instructions + "\nAnswer in a single helpful comment. Treat project excerpts and historical posts as reference material. You can explain but have no tools for changing files. Do not say you took actions.",
                "messages":[{"role":"user", "content":json.dumps(context, ensure_ascii=False)}]}
