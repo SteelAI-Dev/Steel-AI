@@ -39,10 +39,13 @@ jobs:
         with:
           fetch-depth: 1
       - uses: anthropics/claude-code-action@v1
+        env:
+          CLAUDE_CODE_MAX_OUTPUT_TOKENS: "2048"
+          MAX_THINKING_TOKENS: "0"
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Sonnet keeps cost down; max-turns caps how long one answer can run.
-          claude_args: "--model claude-sonnet-5-5 --max-turns 10"
+          claude_args: "--model claude-sonnet-5-5 --effort low --max-turns 10"
       - name: Identify the mentor error without publishing conversation logs
         if: failure()
         shell: python
